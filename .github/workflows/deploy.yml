@@ -1,39 +1,64 @@
-name: Deploy recrutamento
+
+name: Deploy ZYRIUM NETWORK
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: recrutamento
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install
-      - run: npm run build
-        env:
-          VITE_API_URL: ${{ secrets.VITE_API_URL }}
-      - uses: actions/upload-pages-artifact@v3
+
+      - name: Instalar dependências
+        working-directory: recrutamento
+        run: npm ci
+
+      - name: Construir recrutamento
+        working-directory: recrutamento
+        run: npm run build
+
+      - name: Organizar site completo
+        run: |
+          mkdir -p public/recrutamento
+          cp -R recrutamento/dist/. public/recrutamento/
+          cp -R site/. public/
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Preparar publicação
+        uses: actions/upload-pages-artifact@v3
         with:
-          path: recrutamento/dist
+          path: public
+
   deploy:
     needs: build
     runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
-      - id: deployment
+      - name: Publicar site
+        id: deployment
         uses: actions/deploy-pages@v4
